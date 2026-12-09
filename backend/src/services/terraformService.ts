@@ -1,7 +1,7 @@
 
 import { spawn } from 'child_process';
 import path from "node:path";
-import { mkdir, cp } from "node:fs/promises";
+import { mkdir, cp, writeFile } from "node:fs/promises";
 import type { Environment } from "../models/Environment.ts";
 
 const RUNTIME_DIR = path.resolve(
@@ -23,8 +23,8 @@ export async function runTerraformCommand(args: string[], cwd:string): Promise<s
   return new Promise((resolve, reject) => {
     const tf = spawn("terraform", args, { cwd });
 
-    console.log("ARGS", args)
-    console.log("cwd", cwd)
+    // console.log("ARGS", args)
+    // console.log("cwd", cwd)
 
     let output = ""
     let stderrData = "";
@@ -57,6 +57,7 @@ export async function prepareWorkspace( env: Environment ): Promise<string> {
   await mkdir(envDir);
 
   await copyDirectory(TEMPLATE_DIR, envDir);
+  await writeTerraformVars(env, envDir);
 
   return envDir;
 }
@@ -90,6 +91,29 @@ async function copyDirectory(src: string, dest: string): Promise<void> {
     console.log('Error copying directory: ', err);
     throw err;
   }
+}
+
+async function writeTerraformVars(
+  env: Environment,
+  envDir: string
+): Promise<void> {
+
+  const variables = {
+    aws_region: env.region,
+    instance_type: env.instanceType,
+    instance_count: env.instanceCount,
+    environment_name: env.name,
+    ami_id: "placeholder"
+  };
+
+  await writeFile(
+    path.join(envDir, "terraform.tfvars.json"),
+    JSON.stringify(variables, null, 2),
+    "utf8");
+  console.log(
+    "HELLOWOOOOO -> Terraform variables written to:",
+    path.join(envDir, "terraform.tfvars.json")
+  );
 }
 
 // let terraformDir = path.resolve(import.meta.dirname, "../../../terraform")
