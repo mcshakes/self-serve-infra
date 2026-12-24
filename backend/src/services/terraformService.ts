@@ -102,8 +102,7 @@ async function writeTerraformVars(
     aws_region: env.region,
     instance_type: env.instanceType,
     instance_count: env.instanceCount,
-    environment_name: env.name,
-    ami_id: "placeholder"
+    environment_name: env.name
   };
 
   await writeFile(
